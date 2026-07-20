@@ -1,0 +1,218 @@
+let works = [];
+
+fetch("http://localhost:5678/api/works")
+  .then((response) => response.json())
+  .then((worksAPI) => {
+    works = worksAPI;
+    const gallery = document.querySelector(".gallery");
+    works.forEach((work) => {
+      console.log(work);
+
+      const figureZero = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = work.imageUrl;
+      img.alt = work.title;
+
+      const title = document.createElement("figcaption");
+      title.textContent = work.title;
+
+      figureZero.appendChild(img);
+      figureZero.appendChild(title);
+      gallery.appendChild(figureZero);
+    });
+    const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
+    const template = document.getElementById("trash-template");
+
+    works.forEach((work) => {
+      const figure = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = work.imageUrl;
+      img.alt = work.title;
+
+      const nouvelleIcone = template.content
+        .querySelector(".trash-can-box")
+        .cloneNode(true);
+
+      nouvelleIcone.addEventListener("click", () => {
+        const token = localStorage.getItem("token");
+
+        fetch(`http://localhost:5678/api/works/${work.id}`, {
+          method: "DELETE",
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        });
+
+        figure.remove();
+      });
+
+    figure.appendChild(nouvelleIcone);
+    figure.appendChild(img);
+    galleryPhotoModal.appendChild(figure);
+  });
+})
+
+fetch("http://localhost:5678/api/categories")
+  .then((response) => response.json())
+  .then((categories) => {
+    const filters = document.getElementById("filters");
+    const selectCategory = document.getElementById("category")
+    const buttonAll = document.createElement("button");
+
+    buttonAll.innerText = "Tous";
+
+    filters.appendChild(buttonAll);
+
+    buttonAll.addEventListener("click", () => {
+      resetButtons();
+
+      buttonAll.style.background = "#1D6154";
+      buttonAll.style.color = "white";
+
+      displayWorks(works);
+    });
+
+    categories.forEach((category) => {
+      console.log(category);
+      const option = document.createElement("option")
+      const buttonFilter = document.createElement("button");
+      buttonFilter.innerText = category.name;
+
+      option.value = category.id
+      option.textContent = category.name
+      selectCategory.appendChild(option)
+
+      buttonFilter.dataset.category = category.id;
+
+      filters.appendChild(buttonFilter);
+
+      filterOnButton(category, buttonFilter);
+    });
+  });
+
+function displayWorks(worksToDisplay) {
+  const gallery = document.querySelector(".gallery");
+  gallery.innerHTML = "";
+
+  worksToDisplay.forEach((work) => {
+    const figure = document.createElement("figure");
+
+    const img = document.createElement("img");
+    img.src = work.imageUrl;
+
+    const figcaption = document.createElement("figcaption");
+    figcaption.innerText = work.title;
+
+    figure.appendChild(img);
+    figure.appendChild(figcaption);
+    gallery.appendChild(figure);
+  });
+}
+
+function filterOnButton(category, buttonFilter) {
+  buttonFilter.addEventListener("click", () => {
+    const worksFiltered = works.filter((work) => {
+      return work.categoryId == category.id;
+    });
+
+    resetButtons();
+
+    buttonFilter.style.background = "#1D6154";
+    buttonFilter.style.color = "white";
+
+    displayWorks(worksFiltered);
+  });
+}
+
+function resetButtons() {
+  document.querySelectorAll("#filters button").forEach((btn) => {
+    btn.style.background = "white";
+    btn.style.color = "#1D6154";
+  });
+}
+
+const token = localStorage.getItem("token");
+if (token != null) {
+  console.log(token);
+
+  const bannerEdition = document.getElementById("banner");
+  const menuLogout = document.getElementById("logout");
+  const menuLogin = document.getElementById("login");
+  const modifierProjets = document.getElementById("modification");
+  const afficherFiltres = document.getElementById("filters");
+
+  bannerEdition.style.display = "flex";
+  menuLogout.style.display = "block";
+  menuLogin.style.display = "none";
+  modifierProjets.style.display = "flex";
+  afficherFiltres.style.display = "none";
+
+  console.log(bannerEdition);
+  console.log(menuLogout);
+  console.log(menuLogin);
+  console.log(modifierProjets);
+  console.log(afficherFiltres);
+}
+
+const modificationButton = document.getElementById("modification-button");
+const galleryModal = document.getElementById("gallery-modal");
+const closeButton = galleryModal.querySelector(".closed-button");
+
+function openModal() {
+  galleryModal.style.display = "flex";
+}
+
+function closeModal(e) {
+  if (e) e.preventDefault();
+  galleryModal.style.display = "none";
+}
+
+modificationButton.addEventListener("click", openModal);
+closeButton.addEventListener("click", closeModal);
+
+galleryModal.addEventListener("click", (e) => {
+  if (e.target === galleryModal) {
+    closeModal();
+  }
+});
+
+const addPhotoButton = document.getElementById("add-photo");
+const form = document.getElementById("form");
+const formClosedButton = document.getElementById("form-closed-button");
+const formGoBackButton = document.getElementById("form-go-back-button");
+
+function openForm() {
+  form.style.display = "flex";
+}
+
+console.log(openForm);
+
+function closeGalleryModal() {
+  galleryModal.style.display = "none";
+}
+
+function closeForm(e) {
+  if (e) e.preventDefault();
+  form.style.display = "none";
+}
+
+addPhotoButton.addEventListener("click", function () {
+  closeGalleryModal();
+  openForm();
+});
+
+formGoBackButton.addEventListener("click", function () {
+  closeForm();
+  openModal();
+});
+
+formClosedButton.addEventListener("click", closeForm);
+
+form.addEventListener("click", (e) => {
+  if (e.target === form) {
+    closeForm();
+  }
+});
+
+
