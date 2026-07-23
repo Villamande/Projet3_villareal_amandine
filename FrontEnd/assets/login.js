@@ -25,7 +25,7 @@ sendButton.addEventListener("click", (event) => {
       return response.json();
 
     } else {
-      h3.style.display = "block";
+      h3.style.display = "flex";
     }
   })
 

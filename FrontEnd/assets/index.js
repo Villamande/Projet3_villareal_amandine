@@ -4,7 +4,12 @@ fetch("http://localhost:5678/api/works")
   .then((response) => response.json())
   .then((worksAPI) => {
     works = worksAPI;
-    const gallery = document.querySelector(".gallery");
+
+    displayWorks(works);
+    displayModalWorks();
+  });
+    
+  const gallery = document.querySelector(".gallery");
     works.forEach((work) => {
       console.log(work);
 
@@ -20,44 +25,60 @@ fetch("http://localhost:5678/api/works")
       figureZero.appendChild(title);
       gallery.appendChild(figureZero);
     });
-    const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
-    const template = document.getElementById("trash-template");
 
-    works.forEach((work) => {
-      const figure = document.createElement("figure");
-      const img = document.createElement("img");
-      img.src = work.imageUrl;
-      img.alt = work.title;
+    function displayModalWorks() {
+      const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
+      const template = document.getElementById("trash-template");
 
-      const nouvelleIcone = template.content
-        .querySelector(".trash-can-box")
-        .cloneNode(true);
+      galleryPhotoModal.innerHTML = "";
 
-      nouvelleIcone.addEventListener("click", () => {
-        const token = localStorage.getItem("token");
+      works.forEach((work) => {
+        const figure = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = work.imageUrl;
+        img.alt = work.title;
 
-        fetch(`http://localhost:5678/api/works/${work.id}`, {
-          method: "DELETE",
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-        },
+        const nouvelleIcone = template.content
+          .querySelector(".trash-can-box")
+          .cloneNode(true);
+
+        nouvelleIcone.addEventListener("click", () => {
+          const token = localStorage.getItem("token");
+
+          fetch(`http://localhost:5678/api/works/${work.id}`, {
+            method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          })
+            .then((response) => {
+              if (!response.ok) {
+                throw new Error("La suppression a échoué");
+              }
+
+              works = works.filter((workItem) => workItem.id !== work.id);
+
+              figure.remove();
+
+              displayWorks(works);
+              displayModalWorks();
+            })
+            .catch((error) => {
+              console.error(error);
+            });
         });
 
-        figure.remove();
+        figure.appendChild(nouvelleIcone);
+        figure.appendChild(img);
+        galleryPhotoModal.appendChild(figure);
       });
-
-    figure.appendChild(nouvelleIcone);
-    figure.appendChild(img);
-    galleryPhotoModal.appendChild(figure);
-  });
-})
+    }
 
 fetch("http://localhost:5678/api/categories")
   .then((response) => response.json())
   .then((categories) => {
     const filters = document.getElementById("filters");
-    const selectCategory = document.getElementById("category")
+    const selectCategory = document.getElementById("category");
     const buttonAll = document.createElement("button");
 
     buttonAll.innerText = "Tous";
@@ -75,13 +96,13 @@ fetch("http://localhost:5678/api/categories")
 
     categories.forEach((category) => {
       console.log(category);
-      const option = document.createElement("option")
+      const option = document.createElement("option");
       const buttonFilter = document.createElement("button");
       buttonFilter.innerText = category.name;
 
-      option.value = category.id
-      option.textContent = category.name
-      selectCategory.appendChild(option)
+      option.value = category.id;
+      option.textContent = category.name;
+      selectCategory.appendChild(option);
 
       buttonFilter.dataset.category = category.id;
 
@@ -215,4 +236,76 @@ form.addEventListener("click", (e) => {
   }
 });
 
+const formAddPhotoButton = document.getElementById("form-add-photo");
+const photoInput = document.getElementById("form-photo-input");
+const preview = document.getElementById("form-preview");
 
+formAddPhotoButton.addEventListener("click", () => {
+  photoInput.click();
+});
+
+photoInput.addEventListener("change", () => {
+  const file = photoInput.files[0];
+
+  if (file) {
+    preview.src = URL.createObjectURL(file);
+    preview.classList.add("show");
+
+    document.getElementById("form-icon").style.display = "none";
+    formAddPhotoButton.style.display = "none";
+  }
+});
+
+const formInformations = document.querySelector("#form-informations");
+
+formInformations.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const file = document.querySelector("#form-photo-input");
+  const title = document.querySelector("#title");
+  const category = document.querySelector("#category");
+  const errorMessage = document.querySelector("#error");
+
+  if (
+    file.files.length === 0 ||
+    title.value.trim() === "" ||
+    category.value === ""
+  ) {
+    errorMessage.innerText = "Veuillez remplir tous les champs.";
+    return;
+  }
+
+  errorMessage.innerText = "";
+
+  const formData = new FormData();
+
+  formData.append("image", file.files[0]);
+  formData.append("title", title.value);
+  formData.append("category", category.value);
+
+  const token = localStorage.getItem("token");
+
+  fetch("http://localhost:5678/api/works", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Erreur lors de l'envoi du projet");
+      }
+
+      return response.json();
+    })
+    .then((data) => {
+      console.log("Projet ajouté :", data);
+
+      works.push(data);
+      displayWorks(works);
+    })
+    .catch((error) => {
+      console.error(error);
+    });
+});
