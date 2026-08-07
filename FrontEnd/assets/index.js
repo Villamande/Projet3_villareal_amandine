@@ -8,71 +8,54 @@ fetch("http://localhost:5678/api/works")
     displayWorks(works);
     displayModalWorks();
   });
-    
-  const gallery = document.querySelector(".gallery");
-    works.forEach((work) => {
-      console.log(work);
 
-      const figureZero = document.createElement("figure");
-      const img = document.createElement("img");
-      img.src = work.imageUrl;
-      img.alt = work.title;
+function displayModalWorks() {
+  const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
+  const template = document.getElementById("trash-template");
 
-      const title = document.createElement("figcaption");
-      title.textContent = work.title;
+  galleryPhotoModal.innerHTML = "";
 
-      figureZero.appendChild(img);
-      figureZero.appendChild(title);
-      gallery.appendChild(figureZero);
+  works.forEach((work) => {
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = work.imageUrl;
+    img.alt = work.title;
+
+    const nouvelleIcone = template.content
+      .querySelector(".trash-can-box")
+      .cloneNode(true);
+
+    nouvelleIcone.addEventListener("click", () => {
+      const token = localStorage.getItem("token");
+
+      fetch(`http://localhost:5678/api/works/${work.id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("La suppression a échoué");
+          }
+
+          works = works.filter((workItem) => workItem.id !== work.id);
+
+          figure.remove();
+
+          displayWorks(works);
+          displayModalWorks();
+        })
+        .catch((error) => {
+          console.error(error);
+        });
     });
 
-    function displayModalWorks() {
-      const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
-      const template = document.getElementById("trash-template");
-
-      galleryPhotoModal.innerHTML = "";
-
-      works.forEach((work) => {
-        const figure = document.createElement("figure");
-        const img = document.createElement("img");
-        img.src = work.imageUrl;
-        img.alt = work.title;
-
-        const nouvelleIcone = template.content
-          .querySelector(".trash-can-box")
-          .cloneNode(true);
-
-        nouvelleIcone.addEventListener("click", () => {
-          const token = localStorage.getItem("token");
-
-          fetch(`http://localhost:5678/api/works/${work.id}`, {
-            method: "DELETE",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          })
-            .then((response) => {
-              if (!response.ok) {
-                throw new Error("La suppression a échoué");
-              }
-
-              works = works.filter((workItem) => workItem.id !== work.id);
-
-              figure.remove();
-
-              displayWorks(works);
-              displayModalWorks();
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        });
-
-        figure.appendChild(nouvelleIcone);
-        figure.appendChild(img);
-        galleryPhotoModal.appendChild(figure);
-      });
-    }
+    figure.appendChild(nouvelleIcone);
+    figure.appendChild(img);
+    galleryPhotoModal.appendChild(figure);
+  });
+}
 
 fetch("http://localhost:5678/api/categories")
   .then((response) => response.json())
@@ -236,6 +219,7 @@ form.addEventListener("click", (e) => {
   }
 });
 
+
 const formAddPhotoButton = document.getElementById("form-add-photo");
 const photoInput = document.getElementById("form-photo-input");
 const preview = document.getElementById("form-preview");
@@ -256,15 +240,35 @@ photoInput.addEventListener("change", () => {
   }
 });
 
+
 const formInformations = document.querySelector("#form-informations");
+const file = document.querySelector("#form-photo-input");
+const title = document.querySelector("#title");
+const category = document.querySelector("#category");
+const errorMessage = document.querySelector("#error");
+const formValidateButton = document.querySelector("#form-validate-button");
+const formAddWork = document.querySelector("#form");
+
+
+function checkForm() {
+  if (
+    file.files.length > 0 &&
+    title.value.trim() !== "" &&
+    category.value !== ""
+  ) {
+    formValidateButton.style.background = "#1D6154";
+  } else {
+    formValidateButton.style.background = "";
+  }
+}
+
+file.addEventListener("change", checkForm);
+title.addEventListener("input", checkForm);
+category.addEventListener("change", checkForm);
+
 
 formInformations.addEventListener("submit", (event) => {
   event.preventDefault();
-
-  const file = document.querySelector("#form-photo-input");
-  const title = document.querySelector("#title");
-  const category = document.querySelector("#category");
-  const errorMessage = document.querySelector("#error");
 
   if (
     file.files.length === 0 ||
@@ -303,9 +307,24 @@ formInformations.addEventListener("submit", (event) => {
       console.log("Projet ajouté :", data);
 
       works.push(data);
+
       displayWorks(works);
+      displayModalWorks();
+
+      formInformations.reset();
+
+      preview.src = "";
+      preview.classList.remove("show");
+
+      document.getElementById("form-icon").style.display = "block";
+      formAddPhotoButton.style.display = "block";
+
+      formValidateButton.style.background = "";
+
+      formAddWork.style.display = "none";
     })
+
     .catch((error) => {
       console.error(error);
     });
-});
+})
