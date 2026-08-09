@@ -1,5 +1,7 @@
 let works = [];
 
+// Récupération des projets
+
 fetch("http://localhost:5678/api/works")
   .then((response) => response.json())
   .then((worksAPI) => {
@@ -8,6 +10,8 @@ fetch("http://localhost:5678/api/works")
     displayWorks(works);
     displayModalWorks();
   });
+
+// Affichage des projets dans la première modal 
 
 function displayModalWorks() {
   const galleryPhotoModal = document.querySelector(".gallery-photo-modal");
@@ -57,6 +61,8 @@ function displayModalWorks() {
   });
 }
 
+// Filtres
+
 fetch("http://localhost:5678/api/categories")
   .then((response) => response.json())
   .then((categories) => {
@@ -78,7 +84,6 @@ fetch("http://localhost:5678/api/categories")
     });
 
     categories.forEach((category) => {
-      console.log(category);
       const option = document.createElement("option");
       const buttonFilter = document.createElement("button");
       buttonFilter.innerText = category.name;
@@ -136,9 +141,10 @@ function resetButtons() {
   });
 }
 
+// Login
+
 const token = localStorage.getItem("token");
 if (token != null) {
-  console.log(token);
 
   const bannerEdition = document.getElementById("banner");
   const menuLogout = document.getElementById("logout");
@@ -152,12 +158,9 @@ if (token != null) {
   modifierProjets.style.display = "flex";
   afficherFiltres.style.display = "none";
 
-  console.log(bannerEdition);
-  console.log(menuLogout);
-  console.log(menuLogin);
-  console.log(modifierProjets);
-  console.log(afficherFiltres);
 }
+
+// Affichage des modals
 
 const modificationButton = document.getElementById("modification-button");
 const galleryModal = document.getElementById("gallery-modal");
@@ -190,8 +193,6 @@ function openForm() {
   form.style.display = "flex";
 }
 
-console.log(openForm);
-
 function closeGalleryModal() {
   galleryModal.style.display = "none";
 }
@@ -219,6 +220,7 @@ form.addEventListener("click", (e) => {
   }
 });
 
+// Ajout projet
 
 const formAddPhotoButton = document.getElementById("form-add-photo");
 const photoInput = document.getElementById("form-photo-input");
@@ -229,15 +231,37 @@ formAddPhotoButton.addEventListener("click", () => {
 });
 
 photoInput.addEventListener("change", () => {
-  const file = photoInput.files[0];
 
-  if (file) {
-    preview.src = URL.createObjectURL(file);
-    preview.classList.add("show");
-
-    document.getElementById("form-icon").style.display = "none";
-    formAddPhotoButton.style.display = "none";
+  const selectedFile = photoInput.files[0];
+  if (!selectedFile) {
+    return;
   }
+
+  const maxSize = 4 * 1024 * 1024;
+
+  if (!selectedFile.type.startsWith("image/")) {
+    errorMessage.innerText = "Veuillez sélectionner une image.";
+    photoInput.value = "";
+    return;
+  }
+
+  if (selectedFile.size > maxSize) {
+    errorMessage.innerText = "L'image ne doit pas dépasser 4 Mo.";
+    photoInput.value = "";
+    preview.src = "";
+    preview.classList.remove("show");
+    return;
+  }
+
+  errorMessage.innerText = "";
+
+  preview.src = URL.createObjectURL(selectedFile);
+  preview.classList.add("show");
+
+  document.getElementById("form-icon").style.display = "none";
+  formAddPhotoButton.style.display = "none";
+
+  checkForm();
 });
 
 
@@ -270,6 +294,8 @@ category.addEventListener("change", checkForm);
 formInformations.addEventListener("submit", (event) => {
   event.preventDefault();
 
+  const selectedFile = file.files[0];
+
   if (
     file.files.length === 0 ||
     title.value.trim() === "" ||
@@ -277,6 +303,17 @@ formInformations.addEventListener("submit", (event) => {
   ) {
     errorMessage.innerText = "Veuillez remplir tous les champs.";
     return;
+  }
+
+  if (!selectedFile.type.startsWith("image/")) { 
+    errorMessage.innerText = "Veuillez sélectionner une image."; 
+    return; 
+  }  
+  
+  const maxSize = 4 * 1024 * 1024; 
+  if (selectedFile.size > maxSize) { 
+    errorMessage.innerText = "L'image ne doit pas dépasser 4 Mo."; 
+    return; 
   }
 
   errorMessage.innerText = "";
@@ -304,7 +341,6 @@ formInformations.addEventListener("submit", (event) => {
       return response.json();
     })
     .then((data) => {
-      console.log("Projet ajouté :", data);
 
       works.push(data);
 
